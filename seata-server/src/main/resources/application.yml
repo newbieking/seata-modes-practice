@@ -1,0 +1,45 @@
+server:
+  port: 17091
+
+spring:
+  application:
+    name: seata-server-practice
+
+logging:
+  file:
+    path: ./logs/seata
+  level:
+    org.apache.seata.spring.boot.autoconfigure.provider.SpringBootConfigurationProvider: OFF
+
+seata:
+  config:
+    type: file
+  registry:
+    type: nacos
+    nacos:
+      application: seata-server-practice
+      server-addr: 127.0.0.1:8848
+      group: SEATA_PRACTICE
+      cluster: default
+      username: nacos
+      password: nacos
+  server:
+    service-port: 18091
+    session:
+      global-table: global_table
+      branch-table: branch_table
+      lock-table: lock_table
+  store:
+    mode: db
+    db:
+      datasource: hikari
+      db-type: mysql
+      driver-class-name: com.mysql.cj.jdbc.Driver
+      url: jdbc:mysql://127.0.0.1:3306/seata_practice?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+      user: root
+      password: root
+      min-conn: 5
+      max-conn: 20
+      global-table: global_table
+      branch-table: branch_table
+      lock-table: lock_table

@@ -1,0 +1,135 @@
+{
+  "Name": "orderSaga",
+  "Comment": "Seata Saga 下单-扣库存-扣余额状态机",
+  "StartState": "CreateOrder",
+  "Version": "1.0.0",
+  "States": {
+    "CreateOrder": {
+      "Type": "ServiceTask",
+      "ServiceName": "orderSagaAction",
+      "ServiceMethod": "createOrder",
+      "CompensateState": "CompensateOrder",
+      "Input": [
+        "$.[orderNo]",
+        "$.[userId]",
+        "$.[commodityCode]",
+        "$.[count]",
+        "$.[money]"
+      ],
+      "Output": {
+        "createOrderResult": "$.#root"
+      },
+      "Status": {
+        "#root == true": "SU",
+        "#root == false": "FA",
+        "$Exception{java.lang.Throwable}": "UN"
+      },
+      "Catch": [
+        {
+          "Exceptions": [
+            "java.lang.Throwable"
+          ],
+          "Next": "CompensationTrigger"
+        }
+      ],
+      "Next": "DeductStorage"
+    },
+    "DeductStorage": {
+      "Type": "ServiceTask",
+      "ServiceName": "storageSagaAction",
+      "ServiceMethod": "deductStorage",
+      "CompensateState": "CompensateStorage",
+      "Input": [
+        "$.[orderNo]",
+        "$.[commodityCode]",
+        "$.[count]"
+      ],
+      "Output": {
+        "deductStorageResult": "$.#root"
+      },
+      "Status": {
+        "#root == true": "SU",
+        "#root == false": "FA",
+        "$Exception{java.lang.Throwable}": "UN"
+      },
+      "Catch": [
+        {
+          "Exceptions": [
+            "java.lang.Throwable"
+          ],
+          "Next": "CompensationTrigger"
+        }
+      ],
+      "Next": "DeductAccount"
+    },
+    "DeductAccount": {
+      "Type": "ServiceTask",
+      "ServiceName": "accountSagaAction",
+      "ServiceMethod": "deductAccount",
+      "CompensateState": "CompensateAccount",
+      "Input": [
+        "$.[orderNo]",
+        "$.[userId]",
+        "$.[money]",
+        "$.[failAccount]"
+      ],
+      "Output": {
+        "deductAccountResult": "$.#root"
+      },
+      "Status": {
+        "#root == true": "SU",
+        "#root == false": "FA",
+        "$Exception{java.lang.Throwable}": "UN"
+      },
+      "Catch": [
+        {
+          "Exceptions": [
+            "java.lang.Throwable"
+          ],
+          "Next": "CompensationTrigger"
+        }
+      ],
+      "Next": "Succeed"
+    },
+    "CompensateOrder": {
+      "Type": "ServiceTask",
+      "ServiceName": "orderSagaAction",
+      "ServiceMethod": "compensateOrder",
+      "Input": [
+        "$.[orderNo]"
+      ]
+    },
+    "CompensateStorage": {
+      "Type": "ServiceTask",
+      "ServiceName": "storageSagaAction",
+      "ServiceMethod": "compensateStorage",
+      "Input": [
+        "$.[orderNo]",
+        "$.[commodityCode]",
+        "$.[count]"
+      ]
+    },
+    "CompensateAccount": {
+      "Type": "ServiceTask",
+      "ServiceName": "accountSagaAction",
+      "ServiceMethod": "compensateAccount",
+      "Input": [
+        "$.[orderNo]",
+        "$.[userId]",
+        "$.[money]"
+      ]
+    },
+    "CompensationTrigger": {
+      "Type": "CompensationTrigger",
+      "Next": "Fail"
+    },
+    "Succeed": {
+      "Type": "Succeed"
+    },
+    "Fail": {
+      "Type": "Fail",
+      "ErrorCode": "SAGA_FAILED",
+      "Message": "Saga 事务执行失败并已触发反向补偿"
+    }
+  }
+}

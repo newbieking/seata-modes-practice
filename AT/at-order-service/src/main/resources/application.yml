@@ -1,0 +1,31 @@
+server:
+  port: 18100
+
+spring:
+  application:
+    name: at-order-service
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://127.0.0.1:3306/seata_at_order?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    username: root
+    password: root
+
+seata:
+  enabled: true
+  application-id: ${spring.application.name}
+  tx-service-group: default_tx_group
+  data-source-proxy-mode: AT
+  service:
+    vgroup-mapping:
+      default_tx_group: default
+  registry:
+    type: nacos
+    nacos:
+      application: seata-server-practice
+      server-addr: 127.0.0.1:8848
+      group: SEATA_PRACTICE
+      cluster: default
+      username: nacos
+      password: nacos
+  config:
+    type: file
